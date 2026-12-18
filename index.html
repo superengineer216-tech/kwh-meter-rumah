@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>kWhMeterRumah — Live Dashboard</title>
+  <title>Monitor Listrik Rumah — Live Dashboard</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
@@ -19,7 +19,7 @@
     .hero {
       background: linear-gradient(135deg, #4f46e5, #9333ea);
       color: #fff; border-radius: 16px; padding: 24px; text-align: center;
-      margin-bottom: 20px; box-shadow: 0 8px 20px rgba(79,70,229,0.2);
+      margin-bottom: 16px; box-shadow: 0 8px 20px rgba(79,70,229,0.2);
     }
     .bill-box {
       background: #fef9c3; color: #1f2937; border-radius: 14px;
@@ -27,6 +27,38 @@
     }
     .bill-box .label { font-size: 12px; font-weight: 700; color: #4b5563; }
     .bill-box .amount { font-size: 32px; font-weight: 800; margin: 6px 0; }
+    .btn-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .btn {
+      border: none; border-radius: 8px; padding: 9px 14px; font-size: 13px;
+      font-weight: 700; cursor: pointer; transition: 0.2s;
+    }
+    .btn-dark { background: #111827; color: #fff; }
+    .btn-dark:hover { background: #1f2937; }
+    .btn-yellow { background: #facc15; color: #111827; }
+    .btn-yellow:hover { background: #eab308; }
+    .btn-red { background: #dc2626; color: #fff; }
+    .btn-red:hover { background: #b91c1c; }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-green:hover { background: #15803d; }
+
+    /* Panel Pengaturan */
+    .settings-box {
+      background: #fff; border-radius: 14px; padding: 16px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 16px;
+      border-left: 5px solid #4f46e5;
+    }
+    .settings-title { font-weight: 800; font-size: 15px; margin-bottom: 12px; color: #1f2937; }
+    .settings-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px; align-items: end;
+    }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: #4b5563; margin-bottom: 4px; }
+    .field input {
+      width: 100%; padding: 8px 10px; border: 1px solid #d1d5db;
+      border-radius: 8px; font-size: 14px; font-weight: 600;
+    }
+    .msg { font-size: 12px; font-weight: 700; margin-top: 10px; color: #16a34a; min-height: 16px; }
+
     .grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 12px; margin-bottom: 20px;
@@ -51,7 +83,7 @@
     }
     .chart-header {
       display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 12px; font-weight: 700;
+      margin-bottom: 12px; font-weight: 700; flex-wrap: wrap; gap: 8px;
     }
   </style>
 </head>
@@ -63,8 +95,8 @@
   </div>
 
   <div class="container">
-    <h1 class="header-title">⚡ kWhMeterRumah</h1>
-    <p class="subtitle">Monitoring Listrik Real-Time & Grafik (Online via Firebase)</p>
+    <h1 class="header-title">⚡ Monitor Listrik Rumah</h1>
+    <p class="subtitle">Monitoring Listrik Real-Time &amp; Grafik (Online via Firebase)</p>
 
     <div class="hero">
       <div class="bill-box">
@@ -76,6 +108,30 @@
         Tarif Dasar PLN: <strong id="tarifText">Rp 1.352</strong> / kWh &nbsp;|&nbsp;
         Awal Bulan: <strong id="awalText">0.000</strong> kWh
       </div>
+      <div class="btn-row">
+        <button class="btn btn-yellow" onclick="mulaiDariNolSekarang()">🔄 Mulai Hitung dari 0 Sekarang</button>
+        <button class="btn btn-dark" onclick="togglePengaturan()">⚙️ Pengaturan</button>
+      </div>
+    </div>
+
+    <!-- PANEL PENGATURAN / SETTING DARI NOL -->
+    <div class="settings-box" id="settingsPanel" style="display: block;">
+      <div class="settings-title">⚙️ Pengaturan Tagihan &amp; Reset dari Nol</div>
+      <div class="settings-grid">
+        <div class="field">
+          <label for="inputTarif">Tarif Dasar PLN (Rp / kWh)</label>
+          <input type="number" id="inputTarif" step="1" value="1352" />
+        </div>
+        <div class="field">
+          <label for="inputKwhAwal">Patokan kWh Awal Bulan</label>
+          <input type="number" id="inputKwhAwal" step="0.001" value="0.000" />
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn btn-green" onclick="simpanPengaturan()">💾 Simpan</button>
+          <button class="btn btn-red" onclick="setNolManual()">0️⃣ Set Awal = 0</button>
+        </div>
+      </div>
+      <div class="msg" id="settingsMsg"></div>
     </div>
 
     <div class="grid">
@@ -114,7 +170,7 @@
     <div class="chart-box">
       <div class="chart-header">
         <span id="chartTitle">Grafik Real-Time: Tegangan (Volt)</span>
-        <span style="font-size: 12px; color: #6b7280;">Klik kartu di atas untuk ganti grafik</span>
+        <button class="btn btn-dark" style="padding: 6px 10px; font-size: 11px;" onclick="resetGrafik()">Reset Grafik</button>
       </div>
       <canvas id="sensorChart" height="110"></canvas>
     </div>
@@ -127,6 +183,8 @@
     let currentLabel  = "Tegangan (Volt)";
     let currentColor  = "#ef4444";
     let historyPoints = [];
+    let latestKwh     = 0;
+    let sudahIsiInput = false;
 
     const ctx = document.getElementById("sensorChart").getContext("2d");
     const sensorChart = new Chart(ctx, {
@@ -145,6 +203,51 @@
       },
       options: { responsive: true, scales: { y: { beginAtZero: false } } }
     });
+
+    function togglePengaturan() {
+      const panel = document.getElementById("settingsPanel");
+      panel.style.display = (panel.style.display === "none") ? "block" : "none";
+    }
+
+    function tampilPesan(teks, warna = "#16a34a") {
+      const el = document.getElementById("settingsMsg");
+      el.style.color = warna;
+      el.innerText = teks;
+      setTimeout(() => { el.innerText = ""; }, 4000);
+    }
+
+    async function simpanPengaturan() {
+      const tarif = Number(document.getElementById("inputTarif").value || 1352);
+      const awal  = Number(document.getElementById("inputKwhAwal").value || 0);
+      try {
+        await fetch(`${FIREBASE_DB_URL}/live/tarif.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(tarif)
+        });
+        await fetch(`${FIREBASE_DB_URL}/live/kwh_awal.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(awal)
+        });
+        tampilPesan(`Tersimpan! Tarif: Rp ${tarif.toLocaleString("id-ID")}, Awal: ${awal.toFixed(3)} kWh`);
+        ambilDataFirebase();
+      } catch (e) {
+        tampilPesan("Gagal menyimpan ke Firebase.", "#dc2626");
+      }
+    }
+
+    async function mulaiDariNolSekarang() {
+      if (!confirm(`Jadikan pembacaan saat ini (${latestKwh.toFixed(3)} kWh) sebagai awal bulan agar tagihan mulai dari Rp 0?`)) return;
+      document.getElementById("inputKwhAwal").value = latestKwh.toFixed(3);
+      await simpanPengaturan();
+    }
+
+    async function setNolManual() {
+      document.getElementById("inputKwhAwal").value = "0.000";
+      await simpanPengaturan();
+    }
+
+    function resetGrafik() {
+      historyPoints = [];
+      renderChart();
+    }
 
     function pilihGrafik(metric, label, color, el) {
       currentMetric = metric;
@@ -171,6 +274,8 @@
         const data = await res.json();
         if (!data) return;
 
+        latestKwh = Number(data.kwh || 0);
+
         const sdInfo = data.sd_aktif ? "SD: AKTIF" : "SD: OFF";
         document.getElementById("statusText").innerText = `● ESP8266 ONLINE | ${sdInfo} | v${data.ver || "1.0.0"}`;
         document.getElementById("lastUpdate").innerText = "Update: " + new Date().toLocaleTimeString("id-ID");
@@ -178,14 +283,20 @@
         document.getElementById("valVolt").innerText = Number(data.volt || 0).toFixed(1);
         document.getElementById("valAmp").innerText  = Number(data.amp || 0).toFixed(2);
         document.getElementById("valWatt").innerText = Number(data.watt || 0).toFixed(0);
-        document.getElementById("valKwh").innerText  = Number(data.kwh || 0).toFixed(3);
+        document.getElementById("valKwh").innerText  = latestKwh.toFixed(3);
         document.getElementById("valHz").innerText   = Number(data.hz || 0).toFixed(1);
         document.getElementById("valPf").innerText   = Number(data.pf || 0).toFixed(2);
 
-        const tarif = Number(data.tarif || 1352);
-        const awal  = Number(data.kwh_awal || 0);
-        const pakai = Math.max(0, Number(data.kwh || 0) - awal);
+        const tarif = Number(data.tarif ?? 1352);
+        const awal  = Number(data.kwh_awal ?? 0);
+        const pakai = Math.max(0, latestKwh - awal);
         const biaya = Math.round(pakai * tarif);
+
+        if (!sudahIsiInput) {
+          document.getElementById("inputTarif").value   = tarif;
+          document.getElementById("inputKwhAwal").value = awal.toFixed(3);
+          sudahIsiInput = true;
+        }
 
         document.getElementById("tarifText").innerText = "Rp " + tarif.toLocaleString("id-ID");
         document.getElementById("awalText").innerText  = awal.toFixed(3);
@@ -198,7 +309,7 @@
           volt: Number(data.volt || 0),
           amp:  Number(data.amp || 0),
           watt: Number(data.watt || 0),
-          kwh:  Number(data.kwh || 0),
+          kwh:  latestKwh,
           hz:   Number(data.hz || 0),
           pf:   Number(data.pf || 0)
         });
