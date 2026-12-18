@@ -9,12 +9,12 @@
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #f4f6f9; color: #1f2937; }
     .topbar {
-      background: #b91c1c; color: #fff; padding: 12px 16px;
+      background: linear-gradient(90deg, #4f46e5, #7e22ce); color: #fff; padding: 12px 16px;
       font-size: 13px; font-weight: 600; display: flex;
       justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
     }
     .container { max-width: 960px; margin: 0 auto; padding: 16px; }
-    .header-title { font-size: 24px; font-weight: 800; color: #b91c1c; margin: 0; }
+    .header-title { font-size: 24px; font-weight: 800; color: #4f46e5; margin: 0; }
     .subtitle { color: #6b7280; font-size: 13px; margin: 4px 0 16px; }
     .hero {
       background: linear-gradient(135deg, #4f46e5, #9333ea);
@@ -68,7 +68,7 @@
       box-shadow: 0 2px 8px rgba(0,0,0,0.06); cursor: pointer;
       border: 2px solid transparent; transition: 0.2s;
     }
-    .card:hover, .card.active { border-color: #b91c1c; transform: translateY(-2px); }
+    .card:hover, .card.active { border-color: #4f46e5; transform: translateY(-2px); }
     .card .badge {
       display: inline-block; background: #111827; color: #10b981;
       font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
@@ -135,7 +135,7 @@
     </div>
 
     <div class="grid">
-      <div class="card active" onclick="pilihGrafik('volt', 'Tegangan (Volt)', '#ef4444', this)">
+      <div class="card active" onclick="pilihGrafik('volt', 'Tegangan (Volt)', '#4f46e5', this)">
         <span class="badge">LIVE</span>
         <div class="name">Tegangan</div>
         <div class="val"><span id="valVolt">0.0</span> <span class="unit">V</span></div>
@@ -181,7 +181,7 @@
 
     let currentMetric = "volt";
     let currentLabel  = "Tegangan (Volt)";
-    let currentColor  = "#ef4444";
+    let currentColor  = "#4f46e5";
     let historyPoints = [];
     let latestKwh     = 0;
     let sudahIsiInput = false;
@@ -195,7 +195,7 @@
           label: currentLabel,
           data: [],
           borderColor: currentColor,
-          backgroundColor: "rgba(239,68,68,0.1)",
+          backgroundColor: "rgba(79,70,229,0.12)",
           borderWidth: 2,
           tension: 0.3,
           fill: true
