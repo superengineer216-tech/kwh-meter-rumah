@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>kWhMeterRumah — Live Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f4f6f9; color: #1f2937; }
+    .topbar {
+      background: #b91c1c; color: #fff; padding: 12px 16px;
+      font-size: 13px; font-weight: 600; display: flex;
+      justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .container { max-width: 960px; margin: 0 auto; padding: 16px; }
+    .header-title { font-size: 24px; font-weight: 800; color: #b91c1c; margin: 0; }
+    .subtitle { color: #6b7280; font-size: 13px; margin: 4px 0 16px; }
+    .hero {
+      background: linear-gradient(135deg, #4f46e5, #9333ea);
+      color: #fff; border-radius: 16px; padding: 24px; text-align: center;
+      margin-bottom: 20px; box-shadow: 0 8px 20px rgba(79,70,229,0.2);
+    }
+    .bill-box {
+      background: #fef9c3; color: #1f2937; border-radius: 14px;
+      padding: 16px; max-width: 340px; margin: 0 auto 14px;
+    }
+    .bill-box .label { font-size: 12px; font-weight: 700; color: #4b5563; }
+    .bill-box .amount { font-size: 32px; font-weight: 800; margin: 6px 0; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px; margin-bottom: 20px;
+    }
+    .card {
+      background: #fff; border-radius: 12px; padding: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06); cursor: pointer;
+      border: 2px solid transparent; transition: 0.2s;
+    }
+    .card:hover, .card.active { border-color: #b91c1c; transform: translateY(-2px); }
+    .card .badge {
+      display: inline-block; background: #111827; color: #10b981;
+      font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+      float: right;
+    }
+    .card .name { font-size: 12px; color: #6b7280; font-weight: 600; }
+    .card .val { font-size: 24px; font-weight: 800; margin-top: 8px; }
+    .card .unit { font-size: 13px; color: #6b7280; font-weight: 600; }
+    .chart-box {
+      background: #fff; border-radius: 14px; padding: 16px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    }
+    .chart-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <span id="statusText">● MENUNGGU DATA FIREBASE...</span>
+    <span id="lastUpdate">-</span>
+  </div>
+
+  <div class="container">
+    <h1 class="header-title">⚡ kWhMeterRumah</h1>
+    <p class="subtitle">Monitoring Listrik Real-Time & Grafik (Online via Firebase)</p>
+
+    <div class="hero">
+      <div class="bill-box">
+        <div class="label">ESTIMASI TAGIHAN BULAN INI</div>
+        <div class="amount" id="estBiaya">Rp 0</div>
+        <div id="terpakai">Terpakai: 0.000 kWh</div>
+      </div>
+      <div style="font-size: 13px; opacity: 0.95;">
+        Tarif Dasar PLN: <strong id="tarifText">Rp 1.352</strong> / kWh &nbsp;|&nbsp;
+        Awal Bulan: <strong id="awalText">0.000</strong> kWh
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card active" onclick="pilihGrafik('volt', 'Tegangan (Volt)', '#ef4444', this)">
+        <span class="badge">LIVE</span>
+        <div class="name">Tegangan</div>
+        <div class="val"><span id="valVolt">0.0</span> <span class="unit">V</span></div>
+      </div>
+      <div class="card" onclick="pilihGrafik('amp', 'Arus (Ampere)', '#3b82f6', this)">
+        <span class="badge">LIVE</span>
+        <div class="name">Arus Listrik</div>
+        <div class="val"><span id="valAmp">0.00</span> <span class="unit">A</span></div>
+      </div>
+      <div class="card" onclick="pilihGrafik('watt', 'Daya Aktif (Watt)', '#f59e0b', this)">
+        <span class="badge">LIVE</span>
+        <div class="name">Daya Aktif</div>
+        <div class="val"><span id="valWatt">0</span> <span class="unit">W</span></div>
+      </div>
+      <div class="card" onclick="pilihGrafik('kwh', 'Energi (kWh)', '#10b981', this)">
+        <span class="badge">LIVE</span>
+        <div class="name">Total Energi</div>
+        <div class="val"><span id="valKwh">0.000</span> <span class="unit">kWh</span></div>
+      </div>
+      <div class="card" onclick="pilihGrafik('hz', 'Frekuensi (Hz)', '#8b5cf6', this)">
+        <span class="badge">LIVE</span>
+        <div class="name">Frekuensi</div>
+        <div class="val"><span id="valHz">0.0</span> <span class="unit">Hz</span></div>
+      </div>
+      <div class="card" onclick="pilihGrafik('pf', 'Faktor Daya (PF)', '#06b6d4', this)">
+        <span class="badge">LIVE</span>
+        <div class="name">Power Factor</div>
+        <div class="val"><span id="valPf">0.00</span></div>
+      </div>
+    </div>
+
+    <div class="chart-box">
+      <div class="chart-header">
+        <span id="chartTitle">Grafik Real-Time: Tegangan (Volt)</span>
+        <span style="font-size: 12px; color: #6b7280;">Klik kartu di atas untuk ganti grafik</span>
+      </div>
+      <canvas id="sensorChart" height="110"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const FIREBASE_DB_URL = "https://kwh-meter-rumah-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+    let currentMetric = "volt";
+    let currentLabel  = "Tegangan (Volt)";
+    let currentColor  = "#ef4444";
+    let historyPoints = [];
+
+    const ctx = document.getElementById("sensorChart").getContext("2d");
+    const sensorChart = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: [],
+        datasets: [{
+          label: currentLabel,
+          data: [],
+          borderColor: currentColor,
+          backgroundColor: "rgba(239,68,68,0.1)",
+          borderWidth: 2,
+          tension: 0.3,
+          fill: true
+        }]
+      },
+      options: { responsive: true, scales: { y: { beginAtZero: false } } }
+    });
+
+    function pilihGrafik(metric, label, color, el) {
+      currentMetric = metric;
+      currentLabel  = label;
+      currentColor  = color;
+      document.querySelectorAll(".card").forEach(c => c.classList.remove("active"));
+      el.classList.add("active");
+      document.getElementById("chartTitle").innerText = "Grafik Real-Time: " + label;
+      renderChart();
+    }
+
+    function renderChart() {
+      sensorChart.data.labels = historyPoints.map(p => p.waktu);
+      sensorChart.data.datasets[0].label = currentLabel;
+      sensorChart.data.datasets[0].data  = historyPoints.map(p => p[currentMetric]);
+      sensorChart.data.datasets[0].borderColor     = currentColor;
+      sensorChart.data.datasets[0].backgroundColor = currentColor + "20";
+      sensorChart.update();
+    }
+
+    async function ambilDataFirebase() {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/live.json`);
+        const data = await res.json();
+        if (!data) return;
+
+        const sdInfo = data.sd_aktif ? "SD: AKTIF" : "SD: OFF";
+        document.getElementById("statusText").innerText = `● ESP8266 ONLINE | ${sdInfo} | v${data.ver || "1.0.0"}`;
+        document.getElementById("lastUpdate").innerText = "Update: " + new Date().toLocaleTimeString("id-ID");
+
+        document.getElementById("valVolt").innerText = Number(data.volt || 0).toFixed(1);
+        document.getElementById("valAmp").innerText  = Number(data.amp || 0).toFixed(2);
+        document.getElementById("valWatt").innerText = Number(data.watt || 0).toFixed(0);
+        document.getElementById("valKwh").innerText  = Number(data.kwh || 0).toFixed(3);
+        document.getElementById("valHz").innerText   = Number(data.hz || 0).toFixed(1);
+        document.getElementById("valPf").innerText   = Number(data.pf || 0).toFixed(2);
+
+        const tarif = Number(data.tarif || 1352);
+        const awal  = Number(data.kwh_awal || 0);
+        const pakai = Math.max(0, Number(data.kwh || 0) - awal);
+        const biaya = Math.round(pakai * tarif);
+
+        document.getElementById("tarifText").innerText = "Rp " + tarif.toLocaleString("id-ID");
+        document.getElementById("awalText").innerText  = awal.toFixed(3);
+        document.getElementById("terpakai").innerText  = `Terpakai: ${pakai.toFixed(3)} kWh`;
+        document.getElementById("estBiaya").innerText  = "Rp " + biaya.toLocaleString("id-ID");
+
+        const t = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        historyPoints.push({
+          waktu: t,
+          volt: Number(data.volt || 0),
+          amp:  Number(data.amp || 0),
+          watt: Number(data.watt || 0),
+          kwh:  Number(data.kwh || 0),
+          hz:   Number(data.hz || 0),
+          pf:   Number(data.pf || 0)
+        });
+        if (historyPoints.length > 30) historyPoints.shift();
+        renderChart();
+      } catch (err) {
+        document.getElementById("statusText").innerText = "● GAGAL KONEK FIREBASE";
+      }
+    }
+
+    ambilDataFirebase();
+    setInterval(ambilDataFirebase, 5000);
+  </script>
+</body>
+</html>
