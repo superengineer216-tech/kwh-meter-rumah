@@ -85,6 +85,12 @@
       display: flex; justify-content: space-between; align-items: center;
       margin-bottom: 12px; font-weight: 700; flex-wrap: wrap; gap: 8px;
     }
+    .range-group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .btn-range {
+      background: #e5e7eb; color: #374151; border: none; border-radius: 6px;
+      padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .btn-range.active { background: #4f46e5; color: #fff; }
   </style>
 </head>
 <body>
@@ -170,21 +176,38 @@
     <div class="chart-box">
       <div class="chart-header">
         <span id="chartTitle">Grafik Real-Time: Tegangan (Volt)</span>
-        <button class="btn btn-dark" style="padding: 6px 10px; font-size: 11px;" onclick="resetGrafik()">Reset Grafik</button>
+        <div class="range-group">
+          <button class="btn-range" onclick="setRentang(30, this)">2.5 Menit</button>
+          <button class="btn-range active" onclick="setRentang(120, this)">10 Menit</button>
+          <button class="btn-range" onclick="setRentang(720, this)">1 Jam</button>
+        </div>
       </div>
       <canvas id="sensorChart" height="110"></canvas>
+      <div style="font-size: 11px; color: #6b7280; margin-top: 8px;" id="infoTitik">
+        Tersimpan di browser: 0 titik (interval 5 detik)
+      </div>
     </div>
   </div>
 
   <script>
     const FIREBASE_DB_URL = "https://kwh-meter-rumah-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const STORAGE_KEY     = "kwh_meter_history_v1";
+    const MAX_POINTS      = 720; // Maksimal 1 jam (720 titik x 5 detik)
 
     let currentMetric = "volt";
     let currentLabel  = "Tegangan (Volt)";
     let currentColor  = "#4f46e5";
+    let visiblePoints = 120; // Default tampilan: 10 Menit
     let historyPoints = [];
     let latestKwh     = 0;
     let sudahIsiInput = false;
+
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) historyPoints = JSON.parse(saved);
+    } catch (e) {
+      historyPoints = [];
+    }
 
     const ctx = document.getElementById("sensorChart").getContext("2d");
     const sensorChart = new Chart(ctx, {
@@ -197,6 +220,7 @@
           borderColor: currentColor,
           backgroundColor: "rgba(79,70,229,0.12)",
           borderWidth: 2,
+          pointRadius: 1,
           tension: 0.3,
           fill: true
         }]
@@ -214,6 +238,13 @@
       el.style.color = warna;
       el.innerText = teks;
       setTimeout(() => { el.innerText = ""; }, 4000);
+    }
+
+    function setRentang(jumlahTitik, btnEl) {
+      visiblePoints = jumlahTitik;
+      document.querySelectorAll(".btn-range").forEach(b => b.classList.remove("active"));
+      btnEl.classList.add("active");
+      renderChart();
     }
 
     async function simpanPengaturan() {
@@ -244,11 +275,6 @@
       await simpanPengaturan();
     }
 
-    function resetGrafik() {
-      historyPoints = [];
-      renderChart();
-    }
-
     function pilihGrafik(metric, label, color, el) {
       currentMetric = metric;
       currentLabel  = label;
@@ -260,12 +286,16 @@
     }
 
     function renderChart() {
-      sensorChart.data.labels = historyPoints.map(p => p.waktu);
+      const dataTampil = historyPoints.slice(-visiblePoints);
+      sensorChart.data.labels = dataTampil.map(p => p.waktu);
       sensorChart.data.datasets[0].label = currentLabel;
-      sensorChart.data.datasets[0].data  = historyPoints.map(p => p[currentMetric]);
+      sensorChart.data.datasets[0].data  = dataTampil.map(p => p[currentMetric]);
       sensorChart.data.datasets[0].borderColor     = currentColor;
       sensorChart.data.datasets[0].backgroundColor = currentColor + "20";
       sensorChart.update();
+
+      document.getElementById("infoTitik").innerText =
+        `Menampilkan ${dataTampil.length} dari ${historyPoints.length} titik tersimpan di browser (interval 5 detik)`;
     }
 
     async function ambilDataFirebase() {
@@ -313,13 +343,15 @@
           hz:   Number(data.hz || 0),
           pf:   Number(data.pf || 0)
         });
-        if (historyPoints.length > 30) historyPoints.shift();
+        if (historyPoints.length > MAX_POINTS) historyPoints.shift();
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(historyPoints)); } catch (e) {}
         renderChart();
       } catch (err) {
         document.getElementById("statusText").innerText = "● GAGAL KONEK FIREBASE";
       }
     }
 
+    renderChart();
     ambilDataFirebase();
     setInterval(ambilDataFirebase, 5000);
   </script>
